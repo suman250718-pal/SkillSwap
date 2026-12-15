@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSwap – Rules Self-Test Suite</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --pass-bg: #ecfdf5;
+      --pass-text: #065f46;
+      --pass-border: #a7f3d0;
+      --fail-bg: #fef2f2;
+      --fail-text: #991b1b;
+      --fail-border: #fecaca;
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+    .back-link {
+      color: #1d4ed8;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .summary {
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+    .summary.all-pass {
+      background: var(--pass-bg);
+      border-color: var(--pass-border);
+      color: var(--pass-text);
+    }
+    .summary.has-fail {
+      background: var(--fail-bg);
+      border-color: var(--fail-border);
+      color: var(--fail-text);
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .results {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .test-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .test-title {
+      font-weight: 600;
+    }
+    .test-detail {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .badge-pass {
+      background: var(--pass-bg);
+      color: var(--pass-text);
+      border: 1px solid var(--pass-border);
+    }
+    .badge-fail {
+      background: var(--fail-bg);
+      color: var(--fail-text);
+      border: 1px solid var(--fail-border);
+    }
+  </style>
+  <script defer src="js/seed.js"></script>
+  <script defer src="js/rules.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SkillSwap Rules Self-Test Suite</h1>
+        <p style="margin:4px 0 0;color:#475569;">Runs in an isolated in-memory state against <code>js/rules.js</code> without touching <code>localStorage</code>.</p>
+      </div>
+      <a class="back-link" href="index.html">← Back to SkillSwap App</a>
+    </header>
+
+    <div id="summary" class="summary">Running tests...</div>
+    <ul id="results" class="results"></ul>
+  </div>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      var Rules = window.SkillSwap.Rules;
+      var Seed = window.SkillSwap.Seed;
+
+      var HOUR = 60 * 60 * 1000;
+      var BASE_NOW = Date.now();
+
+      function makeTestState() {
+        var state = Seed.createSeedState(BASE_NOW);
+        // Normalize a clean test fixture with deterministic offers & 10 credits each
+        state.bookings = [];
+        state.ledger = [];
+        state.offers = [
+          {
+            id: 't-off-3',
+            title: 'Test Cost 3 Offer',
+            mentorId: 'm2',
+            category: 'Programming',
+            level: 'Beginner',
+            durationMin: 60,
+            cost: 3,
+            ratingSum: 8,
+            ratingCount: 2,
+            slots: [
+              { id: 't-sl-3a', startTime: BASE_NOW + 5 * HOUR, bookingId: null },
+              { id: 't-sl-3b', startTime: BASE_NOW + 1 * HOUR, bookingId: null },
+              { id: 't-sl-3c', startTime: BASE_NOW + 10 * HOUR, bookingId: null }
+            ]
+          },
+          {
+            id: 't-off-5',
+            title: 'Test Cost 5 Offer',
+            mentorId: 'm3',
+            category: 'Design',
+            level: 'Intermediate',
+            durationMin: 60,
+            cost: 5,
+            ratingSum: 0,
+            ratingCount: 0,
+            slots: [
+              { id: 't-sl-5a', startTime: BASE_NOW + 5 * HOUR + 30 * 60 * 1000, bookingId: null },
+              { id: 't-sl-5b', startTime: BASE_NOW + 20 * HOUR, bookingId: null }
+            ]
+          },
+          {
+            id: 't-off-1',
+            title: 'Test Cost 1 Offer',
+            mentorId: 'm4',
+            category: 'Languages',
+            level: 'Beginner',
+            durationMin: 30,
+            cost: 1,
+            ratingSum: 0,
+            ratingCount: 0,
+            slots: [
+              { id: 't-sl-1a', startTime: BASE_NOW + 30 * HOUR, bookingId: null },
+              { id: 't-sl-1b', startTime: BASE_NOW + 35 * HOUR, bookingId: null },
+              { id: 't-sl-1c', startTime: BASE_NOW + 40 * HOUR, bookingId: null }
+            ]
+          },
+          {
+            id: 't-off-own',
+            title: 'Aarav Own Offer',
+            mentorId: 'm1',
+            category: 'Academics',
+            level: 'Advanced',
+            durationMin: 60,
+            cost: 2,
+            ratingSum: 0,
+            ratingCount: 0,
+            slots: [
+              { id: 't-sl-own', startTime: BASE_NOW + 15 * HOUR, bookingId: null }
+            ]
+          }
+        ];
+        return state;
+      }
+
+      function assert(cond, msg) {
+        if (!cond) {
+          throw new Error(msg);
+        }
+      }
+
+      function verifyAllBalancesReconcile(state, contextLabel) {
+        for (var i = 0; i < state.members.length; i++) {
+          var m = state.members[i];
+          var sum = 0;
+          for (var j = 0; j < state.ledger.length; j++) {
+            if (state.ledger[j].memberId === m.id) {
+              sum += state.ledger[j].amount;
+            }
+          }
+          var bal = Rules.getMemberBalance(state, m.id);
+          assert(
+            bal === 10 + sum,
+            'Reconciliation failed for ' + m.name + ' (' + contextLabel + '): got ' + bal + ', expected ' + (10 + sum)
+          );
+        }
+      }
+
+      var ledgerAuditPassed = true;
+      var ledgerAuditDetails = [];
+
+      var tests = [
+        {
+          name: '1. Book a 3-credit session with 10 credits → balance 7 and booking ledger entry',
+          run: function () {
+            var s = makeTestState();
+            var res = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            assert(res.ok === true, 'Expected booking to succeed: ' + res.message);
+            assert(Rules.getMemberBalance(s, 'm1') === 7, 'Balance should be 7');
+            var led = Rules.getMemberLedger(s, 'm1');
+            assert(led.length === 1 && led[0].type === 'booking' && led[0].amount === -3, 'Expected -3 booking ledger entry');
+            return { state: s, detail: res.message + ' | Balance: 7' };
+          }
+        },
+        {
+          name: '2. Book a 5-credit session with 4 credits → blocked',
+          run: function () {
+            var s = makeTestState();
+            // Spend 6 credits (3 + 3 = 6 -> 4 left)
+            var r1 = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            var r2 = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3c' }, { now: BASE_NOW });
+            assert(r1.ok && r2.ok, 'Setup bookings failed');
+            assert(Rules.getMemberBalance(s, 'm1') === 4, 'Setup balance should be 4');
+            var res = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-5', slotId: 't-sl-5b' }, { now: BASE_NOW });
+            assert(res.ok === false, 'Expected 5-credit booking with 4 credits to be blocked');
+            assert(/Not enough credits/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '3. Book your own offer → blocked',
+          run: function () {
+            var s = makeTestState();
+            var res = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-own', slotId: 't-sl-own' }, { now: BASE_NOW });
+            assert(res.ok === false, 'Expected self-booking to be blocked');
+            assert(/own offer/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '4. Book a slot taken by someone else → blocked',
+          run: function () {
+            var s = makeTestState();
+            var r1 = Rules.bookSlot(s, { learnerId: 'm5', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            assert(r1.ok, 'Initial booking failed');
+            var res = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            assert(res.ok === false, 'Expected taken slot to be blocked');
+            assert(/unavailable/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '5. Hold 3 active bookings, try a 4th → blocked',
+          run: function () {
+            var s = makeTestState();
+            assert(Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-1', slotId: 't-sl-1a' }, { now: BASE_NOW }).ok, '1st failed');
+            assert(Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-1', slotId: 't-sl-1b' }, { now: BASE_NOW }).ok, '2nd failed');
+            assert(Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-1', slotId: 't-sl-1c' }, { now: BASE_NOW }).ok, '3rd failed');
+            var res = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            assert(res.ok === false, 'Expected 4th active booking to be blocked');
+            assert(/limit reached|3 active/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '6. Two overlapping sessions → second blocked',
+          run: function () {
+            var s = makeTestState();
+            // t-sl-3a is at +5h (60 min -> +5h..+6h); t-sl-5a is at +5.5h (60 min -> +5.5h..+6.5h)
+            assert(Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW }).ok, 'First failed');
+            var res = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-5', slotId: 't-sl-5a' }, { now: BASE_NOW });
+            assert(res.ok === false, 'Expected overlapping session to be blocked');
+            assert(/overlaps/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '7. Cancel 5 hours before a cost-3 session → refund 3, slot reopens',
+          run: function () {
+            var s = makeTestState();
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            assert(b.ok, 'Booking failed');
+            var c = Rules.cancelBooking(s, { memberId: 'm1', bookingId: b.data.booking.id }, { now: BASE_NOW });
+            assert(c.ok, 'Cancel failed: ' + c.message);
+            assert(c.data.refund === 3, 'Expected refund 3, got ' + c.data.refund);
+            assert(Rules.getMemberBalance(s, 'm1') === 10, 'Expected balance restored to 10');
+            assert(b.data.slot.bookingId === null, 'Expected slot to reopen');
+            return { state: s, detail: c.message + ' | Slot reopened' };
+          }
+        },
+        {
+          name: '8. Cancel 1 hour before a cost-3 session → refund 1',
+          run: function () {
+            var s = makeTestState();
+            // t-sl-3b is at BASE_NOW + 1 hour
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3b' }, { now: BASE_NOW });
+            assert(b.ok, 'Booking failed');
+            var c = Rules.cancelBooking(s, { memberId: 'm1', bookingId: b.data.booking.id }, { now: BASE_NOW });
+            assert(c.ok, 'Cancel failed');
+            assert(c.data.refund === 1, 'Expected floor(3 * 0.5) = 1, got ' + c.data.refund);
+            assert(Rules.getMemberBalance(s, 'm1') === 8, 'Expected balance 8 (10 - 3 + 1)');
+            return { state: s, detail: c.message + ' | Balance: 8' };
+          }
+        },
+        {
+          name: '9. Cancel a Completed session → not allowed',
+          run: function () {
+            var s = makeTestState();
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3b' }, { now: BASE_NOW });
+            var comp = Rules.completeBooking(s, { memberId: 'm2', bookingId: b.data.booking.id }, { now: BASE_NOW + 2 * HOUR });
+            assert(comp.ok, 'Complete failed');
+            var res = Rules.cancelBooking(s, { memberId: 'm1', bookingId: b.data.booking.id }, { now: BASE_NOW + 2 * HOUR });
+            assert(res.ok === false, 'Expected cancelling completed session to be blocked');
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '10. Mentor completes before start → not allowed',
+          run: function () {
+            var s = makeTestState();
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            var res = Rules.completeBooking(s, { memberId: 'm2', bookingId: b.data.booking.id }, { now: BASE_NOW + 1 * HOUR });
+            assert(res.ok === false, 'Expected completion before start to be blocked');
+            assert(/not started/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '11. Mentor completes after start → mentor wallet increases, ledger entry added',
+          run: function () {
+            var s = makeTestState();
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            assert(Rules.getMemberBalance(s, 'm2') === 10, 'Mentor must NOT receive credits at booking time');
+            var res = Rules.completeBooking(s, { memberId: 'm2', bookingId: b.data.booking.id }, { now: BASE_NOW + 5 * HOUR + 1000 });
+            assert(res.ok === true, 'Expected completion after start to succeed');
+            assert(Rules.getMemberBalance(s, 'm2') === 13, 'Mentor balance should become 13');
+            var mLed = Rules.getMemberLedger(s, 'm2');
+            assert(mLed.length === 1 && mLed[0].type === 'earning' && mLed[0].amount === 3, 'Expected +3 earning entry');
+            return { state: s, detail: res.message + ' | Mentor balance: 13' };
+          }
+        },
+        {
+          name: '12. Complete a Cancelled session → not allowed',
+          run: function () {
+            var s = makeTestState();
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            Rules.cancelBooking(s, { memberId: 'm1', bookingId: b.data.booking.id }, { now: BASE_NOW });
+            var res = Rules.completeBooking(s, { memberId: 'm2', bookingId: b.data.booking.id }, { now: BASE_NOW + 6 * HOUR });
+            assert(res.ok === false, 'Expected completing cancelled session to be blocked');
+            assert(/Cancelled/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        },
+        {
+          name: '13. Rate a completed session twice → second blocked, average updates after the first',
+          run: function () {
+            var s = makeTestState();
+            // t-off-3 starts with ratingSum=8, ratingCount=2 (avg 4.0)
+            var b = Rules.bookSlot(s, { learnerId: 'm1', offerId: 't-off-3', slotId: 't-sl-3a' }, { now: BASE_NOW });
+            Rules.completeBooking(s, { memberId: 'm2', bookingId: b.data.booking.id }, { now: BASE_NOW + 6 * HOUR });
+            var r1 = Rules.rateBooking(s, { memberId: 'm1', bookingId: b.data.booking.id, rating: 5 });
+            assert(r1.ok === true, 'First rating should succeed');
+            // (8 + 5) / 3 = 4.333 -> 4.3
+            assert(r1.data.averageRating === 4.3, 'Expected avg 4.3, got ' + r1.data.averageRating);
+            var r2 = Rules.rateBooking(s, { memberId: 'm1', bookingId: b.data.booking.id, rating: 1 });
+            assert(r2.ok === false, 'Second rating should be blocked');
+            assert(/already rated/i.test(r2.message), 'Unexpected message: ' + r2.message);
+            return { state: s, detail: 'Avg updated to ' + r1.data.averageRating + ' | 2nd blocked: ' + r2.message };
+          }
+        },
+        {
+          name: '14. Create an offer with no slot → rejected',
+          run: function () {
+            var s = makeTestState();
+            var res = Rules.createOffer(
+              s,
+              {
+                mentorId: 'm1',
+                title: 'Rust Ownership Fundamentals',
+                category: 'Programming',
+                level: 'Intermediate',
+                durationMin: 60,
+                cost: 4,
+                slotTimes: []
+              },
+              { now: BASE_NOW }
+            );
+            assert(res.ok === false, 'Expected offer with no slot to be rejected');
+            assert(/At least one time slot/i.test(res.message), 'Unexpected message: ' + res.message);
+            return { state: s, detail: res.message };
+          }
+        }
+      ];
+
+      var listEl = document.getElementById('results');
+      var passedCount = 0;
+
+      tests.forEach(function (t, idx) {
+        var pass = false;
+        var detail = '';
+        try {
+          var out = t.run();
+          verifyAllBalancesReconcile(out.state, 'step ' + (idx + 1));
+          ledgerAuditDetails.push('Step ' + (idx + 1) + ' ✓');
+          pass = true;
+          detail = out.detail;
+        } catch (err) {
+          pass = false;
+          ledgerAuditPassed = false;
+          detail = err && err.message ? err.message : String(err);
+        }
+        if (pass) passedCount++;
+
+        var li = document.createElement('li');
+        li.className = 'test-item';
+        li.innerHTML =
+          '<div>' +
+            '<div class="test-title">' + t.name + '</div>' +
+            '<div class="test-detail">' + detail + '</div>' +
+          '</div>' +
+          '<span class="badge ' + (pass ? 'badge-pass' : 'badge-fail') + '">' +
+            (pass ? 'PASS' : 'FAIL') +
+          '</span>';
+        listEl.appendChild(li);
+      });
+
+      // Scenario 15 explicit summary card
+      var seedState = Seed.createSeedState(BASE_NOW);
+      var seedOk = true;
+      var seedErr = '';
+      try {
+        verifyAllBalancesReconcile(seedState, 'initial seed');
+      } catch (e) {
+        seedOk = false;
+        seedErr = e.message;
+      }
+      var allReconOk = ledgerAuditPassed && seedOk;
+      if (allReconOk) passedCount++;
+
+      var li15 = document.createElement('li');
+      li15.className = 'test-item';
+      li15.innerHTML =
+        '<div>' +
+          '<div class="test-title">15. For EVERY member after each step: balance === 10 + sum of ledger</div>' +
+          '<div class="test-detail">' +
+            (allReconOk
+              ? 'Verified across initial seed state and all 14 scenario states for all 5 members.'
+              : seedErr || 'Reconciliation failed in one or more steps.') +
+          '</div>' +
+        '</div>' +
+        '<span class="badge ' + (allReconOk ? 'badge-pass' : 'badge-fail') + '">' +
+          (allReconOk ? 'PASS' : 'FAIL') +
+        '</span>';
+      listEl.appendChild(li15);
+
+      var total = tests.length + 1;
+      var summaryEl = document.getElementById('summary');
+      summaryEl.className = 'summary ' + (passedCount === total ? 'all-pass' : 'has-fail');
+      summaryEl.innerHTML =
+        '<span>' + passedCount + ' / ' + total + ' Scenarios Passed</span>' +
+        '<button class="btn" onclick="window.location.reload()">Re-run Tests</button>';
+    });
+  </script>
+</body>
+</html>
