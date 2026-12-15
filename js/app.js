@@ -25,11 +25,13 @@
     applyTheme(currentTheme);
 
     function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      var btn = document.getElementById('themeToggleBtn');
-      if (btn) {
-        btn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
-      }
+      var valid = theme === 'dark' || theme === 'neon' ? theme : 'light';
+      document.documentElement.setAttribute('data-theme', valid);
+      document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+        var active = btn.getAttribute('data-theme-choice') === valid;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
     }
 
     function saveAndRender() {
@@ -166,11 +168,13 @@
       }
     });
 
-    // Theme toggle
-    document.getElementById('themeToggleBtn').addEventListener('click', function () {
-      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      Store.saveTheme(currentTheme);
-      applyTheme(currentTheme);
+    // Theme switcher (Light Glass / Dark Glass / Multi-Color Neon)
+    document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        currentTheme = btn.getAttribute('data-theme-choice');
+        Store.saveTheme(currentTheme);
+        applyTheme(currentTheme);
+      });
     });
 
     // Reset Demo
