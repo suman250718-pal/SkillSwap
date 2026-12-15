@@ -25,7 +25,7 @@
     applyTheme(currentTheme);
 
     function applyTheme(theme) {
-      var valid = theme === 'dark' || theme === 'neon' ? theme : 'light';
+      var valid = theme === 'dark' ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', valid);
       document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
         var active = btn.getAttribute('data-theme-choice') === valid;
