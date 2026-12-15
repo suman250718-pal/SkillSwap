@@ -722,6 +722,110 @@
       });
   }
 
+  function signUpMember(state, params) {
+    var rawName = params && typeof params.name === 'string' ? params.name : '';
+    var name = rawName.trim();
+    var rawEmail = params && typeof params.email === 'string' ? params.email : '';
+    var email = rawEmail.trim();
+
+    if (name.length < 2 || name.length > 30) {
+      return {
+        ok: false,
+        message: 'Name must be between 2 and 30 characters.',
+        data: null
+      };
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return {
+        ok: false,
+        message: 'Please enter a valid student email address (or leave it blank).',
+        data: null
+      };
+    }
+
+    var lowerName = name.toLowerCase();
+    for (var i = 0; i < state.members.length; i++) {
+      if (state.members[i].name.toLowerCase() === lowerName) {
+        return {
+          ok: false,
+          message: 'A demo account named "' + state.members[i].name + '" already exists. Use Demo Sign In instead.',
+          data: null
+        };
+      }
+      if (email && state.members[i].email && state.members[i].email.toLowerCase() === email.toLowerCase()) {
+        return {
+          ok: false,
+          message: 'That email is already linked to "' + state.members[i].name + '".',
+          data: null
+        };
+      }
+    }
+
+    var memberId = generateUniqueId('mem', state.members);
+    var member = {
+      id: memberId,
+      name: name,
+      email: email,
+      isDemoCustom: true
+    };
+
+    state.members.push(member);
+    state.currentMemberId = member.id;
+
+    return {
+      ok: true,
+      message: 'Welcome, ' + name + '! Demo account created with ' + STARTING_CREDITS + ' starting credits.',
+      data: {
+        member: member,
+        balance: getMemberBalance(state, member.id)
+      }
+    };
+  }
+
+  function signInMember(state, params) {
+    var raw = params && typeof params.identifier === 'string' ? params.identifier : '';
+    var query = raw.trim().toLowerCase();
+    if (!query) {
+      return {
+        ok: false,
+        message: 'Enter a student name or email, or pick a demo account below.',
+        data: null
+      };
+    }
+
+    var found = null;
+    for (var i = 0; i < state.members.length; i++) {
+      var m = state.members[i];
+      if (
+        m.id.toLowerCase() === query ||
+        m.name.toLowerCase() === query ||
+        (m.email && m.email.toLowerCase() === query)
+      ) {
+        found = m;
+        break;
+      }
+    }
+
+    if (!found) {
+      return {
+        ok: false,
+        message: 'No demo account found for "' + raw.trim() + '". Try Demo Sign Up!',
+        data: null
+      };
+    }
+
+    state.currentMemberId = found.id;
+    return {
+      ok: true,
+      message: 'Signed in as ' + found.name + '.',
+      data: {
+        member: found,
+        balance: getMemberBalance(state, found.id)
+      }
+    };
+  }
+
   SkillSwap.Rules = {
     STARTING_CREDITS: STARTING_CREDITS,
     MAX_ACTIVE_BOOKINGS: MAX_ACTIVE_BOOKINGS,
@@ -737,6 +841,8 @@
     getOpenSlots: getOpenSlots,
     getOfferAverageRating: getOfferAverageRating,
     setCurrentMember: setCurrentMember,
+    signUpMember: signUpMember,
+    signInMember: signInMember,
     bookSlot: bookSlot,
     previewCancelRefund: previewCancelRefund,
     cancelBooking: cancelBooking,

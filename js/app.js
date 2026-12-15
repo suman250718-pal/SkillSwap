@@ -483,6 +483,107 @@
       }
     });
 
+    // Demo Sign In / Sign Up Modal
+    function setAuthError(msg) {
+      var errEl = document.getElementById('authModalError');
+      if (!msg) {
+        errEl.hidden = true;
+        errEl.textContent = '';
+      } else {
+        errEl.hidden = false;
+        errEl.textContent = msg;
+      }
+    }
+
+    function switchAuthTab(mode) {
+      setAuthError('');
+      document.querySelectorAll('[data-auth-tab]').forEach(function (btn) {
+        var active = btn.getAttribute('data-auth-tab') === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.getElementById('authPanelSignIn').hidden = mode !== 'signin';
+      document.getElementById('authPanelSignUp').hidden = mode !== 'signup';
+    }
+
+    function renderAuthQuickList() {
+      var listEl = document.getElementById('authQuickList');
+      listEl.innerHTML = state.members
+        .map(function (m) {
+          var isCurrent = m.id === state.currentMemberId;
+          var bal = Rules.getMemberBalance(state, m.id);
+          return (
+            '<button type="button" class="btn btn-sm ' +
+            (isCurrent ? 'btn-primary' : 'btn-secondary') +
+            '" data-quick-signin="' +
+            UI.escapeHtml(m.id) +
+            '">' +
+            UI.escapeHtml(m.name) +
+            ' (' +
+            bal +
+            ' cr)</button>'
+          );
+        })
+        .join('');
+    }
+
+    document.getElementById('openAuthModalBtn').addEventListener('click', function () {
+      switchAuthTab('signin');
+      renderAuthQuickList();
+      document.getElementById('demoSignInForm').reset();
+      document.getElementById('signInPassword').value = 'demo1234';
+      document.getElementById('demoSignUpForm').reset();
+      openModal('authModal');
+    });
+
+    document.querySelectorAll('[data-auth-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        switchAuthTab(btn.getAttribute('data-auth-tab'));
+      });
+    });
+
+    document.getElementById('authQuickList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-quick-signin]');
+      if (!btn) return;
+      var res = Rules.signInMember(state, { identifier: btn.getAttribute('data-quick-signin') });
+      if (res.ok) {
+        closeModal('authModal');
+        saveAndRender();
+        UI.showToast(res.message, 'success');
+      } else {
+        setAuthError(res.message);
+      }
+    });
+
+    document.getElementById('demoSignInForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var identifier = document.getElementById('signInIdentifier').value;
+      var res = Rules.signInMember(state, { identifier: identifier });
+      if (!res.ok) {
+        setAuthError(res.message);
+        UI.showToast(res.message, 'error');
+        return;
+      }
+      closeModal('authModal');
+      saveAndRender();
+      UI.showToast(res.message, 'success');
+    });
+
+    document.getElementById('demoSignUpForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('signUpName').value;
+      var email = document.getElementById('signUpEmail').value;
+      var res = Rules.signUpMember(state, { name: name, email: email });
+      if (!res.ok) {
+        setAuthError(res.message);
+        UI.showToast(res.message, 'error');
+        return;
+      }
+      closeModal('authModal');
+      saveAndRender();
+      UI.showToast(res.message, 'success');
+    });
+
     // Generic modal close & confirm handlers
     document.getElementById('actionConfirmOkBtn').addEventListener('click', function () {
       var fn = pendingConfirmAction;
@@ -503,7 +604,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        ['slotModal', 'confirmBookingModal', 'actionConfirmModal'].forEach(closeModal);
+        ['slotModal', 'confirmBookingModal', 'actionConfirmModal', 'authModal'].forEach(closeModal);
       }
     });
 

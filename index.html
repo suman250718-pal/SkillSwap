@@ -93,6 +93,10 @@
               <button type="button" class="theme-pill" data-theme-choice="dark" title="Dark Mode">🌙 Dark</button>
             </div>
 
+            <button type="button" id="openAuthModalBtn" class="btn btn-primary btn-sm">
+              Sign In / Sign Up
+            </button>
+
             <button type="button" id="resetDemoBtn" class="btn btn-outline-danger btn-sm">
               Reset Demo
             </button>
@@ -406,6 +410,65 @@
       <div class="modal-foot">
         <button type="button" class="btn btn-secondary" data-close-modal="actionConfirmModal">Back</button>
         <button type="button" id="actionConfirmOkBtn" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEMO SIGN IN / SIGN UP MODAL -->
+  <div id="authModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-category">Demo Account Access</span>
+          <h3 id="authModalTitle">Demo Sign In &amp; Sign Up</h3>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="authModal" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab is-active" data-auth-tab="signin" role="tab" aria-selected="true">Demo Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Demo Sign Up</button>
+        </div>
+
+        <div id="authModalError" class="alert alert-error" hidden role="alert"></div>
+
+        <!-- Sign In Panel -->
+        <div id="authPanelSignIn">
+          <p class="muted-text" style="margin-bottom:10px;">One-click sign in as any demo student, or type a name/email below.</p>
+          <div id="authQuickList" class="auth-quick-list"></div>
+
+          <form id="demoSignInForm" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="signInIdentifier">Student Name or Email</label>
+              <input type="text" id="signInIdentifier" class="input-control" placeholder="e.g. Aarav or aarav@college.edu" required />
+            </div>
+            <div class="field-group">
+              <label for="signInPassword">Demo Password</label>
+              <input type="password" id="signInPassword" class="input-control" value="demo1234" placeholder="Any password in demo mode" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+          </form>
+        </div>
+
+        <!-- Sign Up Panel -->
+        <div id="authPanelSignUp" hidden>
+          <p class="muted-text" style="margin-bottom:10px;">Create a new demo student account. Every new member starts with <strong>10 time credits</strong>.</p>
+          <form id="demoSignUpForm" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="signUpName">Full Name <span class="req">*</span></label>
+              <input type="text" id="signUpName" class="input-control" maxlength="30" placeholder="e.g. Priya Sharma" required />
+            </div>
+            <div class="field-group">
+              <label for="signUpEmail">Student Email (optional)</label>
+              <input type="email" id="signUpEmail" class="input-control" placeholder="e.g. priya@college.edu" />
+            </div>
+            <div class="field-group">
+              <label for="signUpPassword">Demo Password (optional)</label>
+              <input type="password" id="signUpPassword" class="input-control" placeholder="Demo only (stored locally)" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Demo Account (+10 Credits)</button>
+          </form>
+        </div>
       </div>
     </div>
   </div>
