@@ -142,10 +142,85 @@
 
     // --- Event Listeners ---
 
+    // Subtle Web Audio + vibration haptic feedback for buttons
+    var audioCtx = null;
+    function playHapticTap(isPrimary) {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(isPrimary ? 10 : 6);
+        }
+        var AudioContextCtor = global.AudioContext || global.webkitAudioContext;
+        if (!AudioContextCtor) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextCtor();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = isPrimary ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(isPrimary ? 520 : 380, now);
+        osc.frequency.exponentialRampToValueAtTime(isPrimary ? 190 : 140, now + 0.025);
+
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.03);
+      } catch (err) {
+        // Ignore audio restrictions in restricted/headless contexts
+      }
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (btn && !btn.disabled) {
+        var isPrimary =
+          btn.classList.contains('btn-primary') ||
+          btn.classList.contains('nav-tab') ||
+          btn.classList.contains('glass-icon-btn');
+        playHapticTap(isPrimary);
+      }
+    });
+
+    // Collapsible Left Navigation Drawer
+    var sidebarEl = document.getElementById('leftSidebar');
+    var sidebarBackdropEl = document.getElementById('sidebarBackdrop');
+    var drawerToggleBtn = document.getElementById('navDrawerToggle');
+    var sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+
+    function setDrawerOpen(isOpen) {
+      if (!sidebarEl) return;
+      sidebarEl.classList.toggle('is-open', isOpen);
+      if (sidebarBackdropEl) sidebarBackdropEl.hidden = !isOpen;
+      if (drawerToggleBtn) drawerToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    if (drawerToggleBtn) {
+      drawerToggleBtn.addEventListener('click', function () {
+        setDrawerOpen(!sidebarEl.classList.contains('is-open'));
+      });
+    }
+    if (sidebarCloseBtn) {
+      sidebarCloseBtn.addEventListener('click', function () {
+        setDrawerOpen(false);
+      });
+    }
+    if (sidebarBackdropEl) {
+      sidebarBackdropEl.addEventListener('click', function () {
+        setDrawerOpen(false);
+      });
+    }
+
     // Nav tabs
     document.querySelectorAll('.nav-tab').forEach(function (btn) {
       btn.addEventListener('click', function () {
         switchTab(btn.getAttribute('data-tab'));
+        setDrawerOpen(false);
       });
     });
 
@@ -604,6 +679,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        setDrawerOpen(false);
         ['slotModal', 'confirmBookingModal', 'actionConfirmModal', 'authModal'].forEach(closeModal);
       }
     });
